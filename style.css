@@ -57,10 +57,10 @@ body { background: var(--color-paper); }
   letter-spacing: -0.03em;
   line-height: 0.9;
   color: var(--color-ink);
-  font-size: min(30vw, 52vh);
+  font-size: min(24vw, 52vh);
   white-space: nowrap;
 }
-.time .zone { font-size: 0.16em; letter-spacing: 0; color: var(--color-muted); margin-left: 0.4em; vertical-align: 0.3em; }
+.time .zone { font-size: 0.12em; letter-spacing: 0; color: var(--color-muted); margin-left: 0.2em; vertical-align: 0.3em; }
 .date { margin-top: var(--space-sm); font-size: min(6vw, 7vh); line-height: 1.2; color: var(--color-ink-2); font-weight: 500; letter-spacing: -0.01em; }
 .holiday { margin-top: var(--space-xs); font-size: min(3.6vw, 4.4vh); color: var(--color-muted); }
 .holiday b { font-weight: 500; color: var(--color-accent); }
