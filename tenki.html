@@ -288,7 +288,12 @@ svg { display: block; }
     if (b.dataset.src) { src = b.dataset.src; mark(); load(); }
     if (b.id === 'full') toggleFull();
   });
-  window.addEventListener('resize', fit);
+  /* 縦から横へ切り替わる途中の大きさで止まらないように、何度か測り直す */
+  function refit() { fit(); [100, 400, 1000, 2500].forEach(function (ms) { setTimeout(fit, ms); }); }
+  ['resize', 'orientationchange', 'pageshow', 'focus'].forEach(function (n) { window.addEventListener(n, refit); });
+  document.addEventListener('visibilitychange', refit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(document.querySelector('.case'));
+  setInterval(fit, 5000);
   window.tenki = { fromJma: fromJma, fromOm: fromOm, draw: draw, drawHours: drawHours };
   fit(); mark(); night(); load(); loadHours();
   var last = new Date().getHours();
