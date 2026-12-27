@@ -268,7 +268,10 @@ svg { display: block; }
   }
 
   function fit() {
-    var w = document.documentElement.clientWidth, h = document.documentElement.clientHeight, land = w > h;
+    var w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+    /* ホーム画面から開き直すと、Chrome が縦を 720（本当は 360）と伝えることがある。画面の大きさを上限にする */
+    if (FRAMED) { w = Math.min(w, screen.width); h = Math.min(h, screen.height); }
+    var land = w > h;
     var side = land && !FRAMED ? 108 : 0, base = land || FRAMED ? 0 : 72;
     var z = Math.min((w - side) / 800, (h - base) / 480);
     $('sheet').style.transform = 'translate(' + Math.max(0, (w - side - 800 * z) / 2) + 'px,' + Math.max(0, (h - base - 480 * z) / 2) + 'px) scale(' + z + ')';
@@ -288,11 +291,8 @@ svg { display: block; }
     if (b.dataset.src) { src = b.dataset.src; mark(); load(); }
     if (b.id === 'full') toggleFull();
   });
-  /* 縦から横へ切り替わる途中の大きさで止まらないように、何度か測り直す */
-  function refit() { fit(); [100, 400, 1000, 2500].forEach(function (ms) { setTimeout(fit, ms); }); }
-  ['resize', 'orientationchange', 'pageshow', 'focus'].forEach(function (n) { window.addEventListener(n, refit); });
-  document.addEventListener('visibilitychange', refit);
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(document.querySelector('.case'));
+  window.addEventListener('resize', fit);
+  document.addEventListener('visibilitychange', fit);
   setInterval(fit, 5000);
   window.tenki = { fromJma: fromJma, fromOm: fromOm, draw: draw, drawHours: drawHours };
   fit(); mark(); night(); load(); loadHours();
