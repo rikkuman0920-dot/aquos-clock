@@ -75,8 +75,11 @@ svg { display: block; }
 (function () {
   var TEL = {"100":"晴","101":"晴時々曇","102":"晴一時雨","103":"晴時々雨","104":"晴一時雪","105":"晴時々雪","106":"晴一時雨か雪","107":"晴時々雨か雪","108":"晴一時雨か雷雨","110":"晴後時々曇","111":"晴後曇","112":"晴後一時雨","113":"晴後時々雨","114":"晴後雨","115":"晴後一時雪","116":"晴後時々雪","117":"晴後雪","118":"晴後雨か雪","119":"晴後雨か雷雨","120":"晴朝夕一時雨","121":"晴朝の内一時雨","122":"晴夕方一時雨","123":"晴山沿い雷雨","124":"晴山沿い雪","125":"晴午後は雷雨","126":"晴昼頃から雨","127":"晴夕方から雨","128":"晴夜は雨","130":"朝の内霧後晴","131":"晴明け方霧","132":"晴朝夕曇","140":"晴時々雨で雷を伴う","160":"晴一時雪か雨","170":"晴時々雪か雨","181":"晴後雪か雨","200":"曇","201":"曇時々晴","202":"曇一時雨","203":"曇時々雨","204":"曇一時雪","205":"曇時々雪","206":"曇一時雨か雪","207":"曇時々雨か雪","208":"曇一時雨か雷雨","209":"霧","210":"曇後時々晴","211":"曇後晴","212":"曇後一時雨","213":"曇後時々雨","214":"曇後雨","215":"曇後一時雪","216":"曇後時々雪","217":"曇後雪","218":"曇後雨か雪","219":"曇後雨か雷雨","220":"曇朝夕一時雨","221":"曇朝の内一時雨","222":"曇夕方一時雨","223":"曇日中時々晴","224":"曇昼頃から雨","225":"曇夕方から雨","226":"曇夜は雨","228":"曇昼頃から雪","229":"曇夕方から雪","230":"曇夜は雪","231":"曇海上海岸は霧か霧雨","240":"曇時々雨で雷を伴う","250":"曇時々雪で雷を伴う","260":"曇一時雪か雨","270":"曇時々雪か雨","281":"曇後雪か雨","300":"雨","301":"雨時々晴","302":"雨時々止む","303":"雨時々雪","304":"雨か雪","306":"大雨","308":"雨で暴風を伴う","309":"雨一時雪","311":"雨後晴","313":"雨後曇","314":"雨後時々雪","315":"雨後雪","316":"雨か雪後晴","317":"雨か雪後曇","320":"朝の内雨後晴","321":"朝の内雨後曇","322":"雨朝晩一時雪","323":"雨昼頃から晴","324":"雨夕方から晴","325":"雨夜は晴","326":"雨夕方から雪","327":"雨夜は雪","328":"雨一時強く降る","329":"雨一時みぞれ","340":"雪か雨","350":"雨で雷を伴う","361":"雪か雨後晴","371":"雪か雨後曇","400":"雪","401":"雪時々晴","402":"雪時々止む","403":"雪時々雨","405":"大雪","406":"風雪強い","407":"暴風雪","409":"雪一時雨","411":"雪後晴","413":"雪後曇","414":"雪後雨","420":"朝の内雪後晴","421":"朝の内雪後曇","422":"雪昼頃から雨","423":"雪夕方から雨","425":"雪一時強く降る","426":"雪後みぞれ","427":"雪一時みぞれ","450":"雪で雷を伴う"};
   var q = new URLSearchParams(location.search);
-  var LAT = q.get('lat') || '34.8164', LON = q.get('lon') || '135.5686', PLACE = q.get('place') || '茨木';
-  var OFFICE = '270000';
+  var LAT = q.get('lat') || '34.8167', LON = q.get('lon') || '134.7', PLACE = q.get('place') || '姫路市';
+  /* 気象庁：兵庫県の南部。気温は姫路（週間予報の気温は神戸しか発表がない） */
+  var OFFICE = '280000', AREA = '280010', TEMP = '63383';
+  var KEY = 'eink-' + LAT + ',' + LON + '-';  /* 場所を変えたとき、前の場所の値を混ぜない */
+  function pick(areas, code) { return areas.filter(function (a) { return a.area.code === code; })[0] || areas[0]; }
   var src = q.get('src') === 'om' ? 'om' : 'jma';
   var W = ['日', '月', '火', '水', '木', '金', '土'];
   var $ = function (id) { return document.getElementById(id); };
@@ -93,18 +96,18 @@ svg { display: block; }
     var wk = j[1], s = j[0].timeSeries;
     if (wk) {
       wk.timeSeries[0].timeDefines.forEach(function (t, i) {
-        var a = wk.timeSeries[0].areas[0], b = wk.timeSeries[1].areas[0], o = get(t.slice(0, 10));
+        var a = pick(wk.timeSeries[0].areas, AREA), b = wk.timeSeries[1].areas[0], o = get(t.slice(0, 10));
         o.tel = TEL[a.weatherCodes[i]] || null; o.pop = val(a.pops[i]);
         o.hi = val(b.tempsMax[i]); o.lo = val(b.tempsMin[i]);
       });
     }
-    s[0].timeDefines.forEach(function (t, i) { get(t.slice(0, 10)).tel = TEL[s[0].areas[0].weatherCodes[i]] || null; });
-    s[1].timeDefines.forEach(function (t, i) { get(t.slice(0, 10)).pops[Math.floor(+t.slice(11, 13) / 6)] = val(s[1].areas[0].pops[i]); });
+    s[0].timeDefines.forEach(function (t, i) { get(t.slice(0, 10)).tel = TEL[pick(s[0].areas, AREA).weatherCodes[i]] || null; });
+    s[1].timeDefines.forEach(function (t, i) { get(t.slice(0, 10)).pops[Math.floor(+t.slice(11, 13) / 6)] = val(pick(s[1].areas, AREA).pops[i]); });
     /* 気温：9時の欄＝最高、0時の欄＝最低。当日は同じ値が2つ入り、最低はもう発表されない */
     var tmp = {};
     s[2].timeDefines.forEach(function (t, i) {
       var k = t.slice(0, 10), o = tmp[k] || (tmp[k] = {});
-      o[t.slice(11, 13) === '00' ? 'lo' : 'hi'] = val(s[2].areas[0].temps[i]);
+      o[t.slice(11, 13) === '00' ? 'lo' : 'hi'] = val(pick(s[2].areas, TEMP).temps[i]);
     });
     var issuedDay = j[0].reportDatetime.slice(0, 10);
     Object.keys(tmp).forEach(function (k) {
@@ -114,7 +117,7 @@ svg { display: block; }
     });
     var r = j[0].reportDatetime;
     return { days: out, issued: '気象庁 ' + (+r.slice(8, 10)) + '日' + (+r.slice(11, 13)) + '時発表',
-      foot: '日ごと：大阪府（気温は大阪市）気象庁HPを加工' };
+      foot: '気象庁HPを加工（兵庫県南部、下段の気温は神戸）' };
   }
 
   function wmo(c) {
@@ -168,12 +171,14 @@ svg { display: block; }
   function deg(v) { return v === null ? '–' : v + '°'; }
   function pct(v) { return v === null ? '–' : v + '%'; }
 
+  var model = null, fill = {};  /* fill：気象庁に気温がない日を埋める Open-Meteo の値 */
   function draw(m) {
+    model = m;
     var now = new Date(), t0 = ymd(now), seen = {};
-    try { seen = JSON.parse(localStorage.getItem('eink-temp-' + src)) || {}; } catch (e) {}
+    try { seen = JSON.parse(localStorage.getItem(KEY + 'temp-' + src)) || {}; } catch (e) {}
     var days = [];
     for (var i = 0; i < 6; i++) {
-      var k = addDays(t0, i), o = m.days[k] || { tel: null, hi: null, lo: null, pop: null, pops: [null, null, null, null] };
+      var k = addDays(t0, i), o = Object.assign({ tel: null, hi: null, lo: null, pop: null, pops: [null, null, null, null] }, m.days[k]);
       /* 夕方以降は当日の気温が消えるので、前に読んだ値を使う */
       var s = seen[k] || {};
       if (o.hi === null && s.hi !== undefined) o.hi = s.hi;
@@ -182,7 +187,13 @@ svg { display: block; }
     }
     var keep = {};
     days.forEach(function (d) { keep[d.k] = { hi: d.o.hi, lo: d.o.lo }; });
-    try { localStorage.setItem('eink-temp-' + src, JSON.stringify(keep)); } catch (e) {}
+    try { localStorage.setItem(KEY + 'temp-' + src, JSON.stringify(keep)); } catch (e) {}
+    days.forEach(function (d) {
+      var f = fill[d.k], o = d.o;
+      if (!f) return;
+      if (o.hi === null && f.hi !== null) { o.hi = f.hi; o.hiOm = true; }
+      if (o.lo === null && f.lo !== null) { o.lo = f.lo; o.loOm = true; }
+    });
     $('date').textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日（' + W[now.getDay()] + '）';
     ['今日', '明日'].forEach(function (name, i) {
       var o = days[i].o;
@@ -190,7 +201,7 @@ svg { display: block; }
       o.pops.slice(from).forEach(function (v) { if (v !== null && (po === null || v > po)) po = v; });
       if (po === null) po = o.pop;
       $('d' + i).innerHTML = '<h2>' + name + '　' + (o.tel || '予報なし') + '</h2><div class="row">' + icon(o.tel, i ? 68 : 96) +
-        '<div class="t"><p><i>最高</i><span class="hi' + (deg(o.hi).length > 3 ? ' long' : '') + '">' + deg(o.hi) + '</span></p><p><i>最低</i><span class="lo">' + deg(o.lo) +
+        '<div class="t"><p><i>最高' + (o.hiOm ? '※' : '') + '</i><span class="hi' + (deg(o.hi).length > 3 ? ' long' : '') + '">' + deg(o.hi) + '</span></p><p><i>最低' + (o.loOm ? '※' : '') + '</i><span class="lo">' + deg(o.lo) +
         '</span></p><p><i>降水</i><span class="po">' + pct(po) + '</span></p></div></div>';
     });
     $('week').innerHTML = days.slice(2).map(function (d) {
@@ -213,15 +224,19 @@ svg { display: block; }
         '<b>' + deg(val(h.temperature_2m[k])) + '</b><u' + (p !== null && p >= 50 ? ' class="wet"' : '') + '>' + pct(p) + '</u></div>';
     }
     $('hours').innerHTML = html || '<p class="none">1時間ごとの予報を読めません</p>';
-    hourFoot = '1時間ごと：' + PLACE + ' Open-Meteo.com (CC BY 4.0)' + (stale ? '※前回' : '');
+    hourFoot = '※と1時間ごと：' + PLACE + ' Open-Meteo.com (CC BY 4.0)' + (stale ? ' 前回分' : '');
     foot();
   }
   function loadHours() {
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day&timezone=Asia%2FTokyo&forecast_days=3')
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&hourly=temperature_2m,precipitation_probability,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&forecast_days=3')
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(function (j) { try { localStorage.setItem('eink-hours', JSON.stringify(j.hourly)); } catch (e) {} drawHours(j.hourly, false); })
+      .then(function (j) { try { localStorage.setItem(KEY + 'hours', JSON.stringify(j.hourly)); } catch (e) {} drawHours(j.hourly, false);
+        fill = {};
+        j.daily.time.forEach(function (t, i) { fill[t] = { hi: val(j.daily.temperature_2m_max[i]), lo: val(j.daily.temperature_2m_min[i]) }; });
+        if (model) draw(model);
+      })
       .catch(function () {
-        var old = null; try { old = JSON.parse(localStorage.getItem('eink-hours')); } catch (e) {}
+        var old = null; try { old = JSON.parse(localStorage.getItem(KEY + 'hours')); } catch (e) {}
         drawHours(old || { time: [] }, !!old);
       });
   }
@@ -235,12 +250,12 @@ svg { display: block; }
       .then(function (j) {
         if (me !== seq) return;
         var m = which === 'jma' ? fromJma(j) : fromOm(j);
-        try { localStorage.setItem('eink-' + which, JSON.stringify(m)); } catch (e) {}
+        try { localStorage.setItem(KEY + which, JSON.stringify(m)); } catch (e) {}
         draw(m);
       })
       .catch(function () {
         if (me !== seq) return;
-        var old = null; try { old = JSON.parse(localStorage.getItem('eink-' + which)); } catch (e) {}
+        var old = null; try { old = JSON.parse(localStorage.getItem(KEY + which)); } catch (e) {}
         if (old) { draw(old); dayFoot = '日ごと：読めないため前回の内容'; foot(); }
         else { $('issued').textContent = '天気を読めません。Wi-Fi を確かめてください'; }
       });
